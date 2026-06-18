@@ -1,0 +1,376 @@
+
+<!DOCTYPE html
+  PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<html><head>
+      <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+   <!--
+This HTML was auto-generated from MATLAB code.
+To make changes, update the MATLAB code and republish this document.
+      --><title>create_beam_profile</title><meta name="generator" content="MATLAB 9.0"><link rel="schema.DC" href="http://purl.org/dc/elements/1.1/"><meta name="DC.date" content="2019-05-06"><meta name="DC.source" content="create_beam_profile.m"><style type="text/css">
+html,body,div,span,applet,object,iframe,h1,h2,h3,h4,h5,h6,p,blockquote,pre,a,abbr,acronym,address,big,cite,code,del,dfn,em,font,img,ins,kbd,q,s,samp,small,strike,strong,sub,sup,tt,var,b,u,i,center,dl,dt,dd,ol,ul,li,fieldset,form,label,legend,table,caption,tbody,tfoot,thead,tr,th,td{margin:0;padding:0;border:0;outline:0;font-size:100%;vertical-align:baseline;background:transparent}body{line-height:1}ol,ul{list-style:none}blockquote,q{quotes:none}blockquote:before,blockquote:after,q:before,q:after{content:'';content:none}:focus{outine:0}ins{text-decoration:none}del{text-decoration:line-through}table{border-collapse:collapse;border-spacing:0}
+
+html { min-height:100%; margin-bottom:1px; }
+html body { height:100%; margin:0px; font-family:Arial, Helvetica, sans-serif; font-size:10px; color:#000; line-height:140%; background:#fff none; overflow-y:scroll; }
+html body td { vertical-align:top; text-align:left; }
+
+h1 { padding:0px; margin:0px 0px 25px; font-family:Arial, Helvetica, sans-serif; font-size:1.5em; color:#d55000; line-height:100%; font-weight:normal; }
+h2 { padding:0px; margin:0px 0px 8px; font-family:Arial, Helvetica, sans-serif; font-size:1.2em; color:#000; font-weight:bold; line-height:140%; border-bottom:1px solid #d6d4d4; display:block; }
+h3 { padding:0px; margin:0px 0px 5px; font-family:Arial, Helvetica, sans-serif; font-size:1.1em; color:#000; font-weight:bold; line-height:140%; }
+
+a { color:#005fce; text-decoration:none; }
+a:hover { color:#005fce; text-decoration:underline; }
+a:visited { color:#004aa0; text-decoration:none; }
+
+p { padding:0px; margin:0px 0px 20px; }
+img { padding:0px; margin:0px 0px 20px; border:none; }
+p img, pre img, tt img, li img, h1 img, h2 img { margin-bottom:0px; } 
+
+ul { padding:0px; margin:0px 0px 20px 23px; list-style:square; }
+ul li { padding:0px; margin:0px 0px 7px 0px; }
+ul li ul { padding:5px 0px 0px; margin:0px 0px 7px 23px; }
+ul li ol li { list-style:decimal; }
+ol { padding:0px; margin:0px 0px 20px 0px; list-style:decimal; }
+ol li { padding:0px; margin:0px 0px 7px 23px; list-style-type:decimal; }
+ol li ol { padding:5px 0px 0px; margin:0px 0px 7px 0px; }
+ol li ol li { list-style-type:lower-alpha; }
+ol li ul { padding-top:7px; }
+ol li ul li { list-style:square; }
+
+.content { font-size:1.2em; line-height:140%; padding: 20px; }
+
+pre, code { font-size:12px; }
+tt { font-size: 1.2em; }
+pre { margin:0px 0px 20px; }
+pre.codeinput { padding:10px; border:1px solid #d3d3d3; background:#f7f7f7; }
+pre.codeoutput { padding:10px 11px; margin:0px 0px 20px; color:#4c4c4c; }
+pre.error { color:red; }
+
+@media print { pre.codeinput, pre.codeoutput { word-wrap:break-word; width:100%; } }
+
+span.keyword { color:#0000FF }
+span.comment { color:#228B22 }
+span.string { color:#A020F0 }
+span.untermstring { color:#B20000 }
+span.syscmd { color:#B28C00 }
+
+.footer { width:auto; padding:10px 0px; margin:25px 0px 0px; border-top:1px dotted #878787; font-size:0.8em; line-height:140%; font-style:italic; color:#878787; text-align:left; float:none; }
+.footer p { margin:0px; }
+.footer a { color:#878787; }
+.footer a:hover { color:#878787; text-decoration:underline; }
+.footer a:visited { color:#878787; }
+
+table th { padding:7px 5px; text-align:left; vertical-align:middle; border: 1px solid #d6d4d4; font-weight:bold; }
+table td { padding:7px 5px; text-align:left; vertical-align:top; border:1px solid #d6d4d4; }
+
+
+
+
+
+  </style></head><body><div class="content"><pre class="codeinput"><span class="keyword">function</span> [ Xq,Yq,Vq, beamraw ] = create_beam_profile(type, varargin)
+<span class="comment">%CREATEPORPBEAMPROFILE Create an interpolated surface of a beam profile.</span>
+<span class="comment">% [ XQ,YQ,VQ, BEAMRAW ] = CREATE_BEAM_PROFILE(TYPE, VARARGIN) creates a</span>
+<span class="comment">% beam profile for an animal of a specific TYPE with optional additional</span>
+<span class="comment">% arguments VARAGRIN. Animals can be;</span>
+<span class="comment">% * 'porp' - Koblitz 2012 beam profile with bottlenose emasured side (DEPRACATED).</span>
+<span class="comment">% * 'porp_new' -Koblitz et al. 2012 measure beam profile with prop</span>
+<span class="comment">% piston model for angles &gt;15 degrees.</span>
+<span class="comment">% * 'porp_piston' - beam profile based entirely on a piston model. Input</span>
+<span class="comment">% argument 'aperture' APERTURE can be used to specify the aperture</span>
+<span class="comment">% _diameter_ in CM.</span>
+<span class="comment">% * 'porp_buzz' Porpoise buzz wider beam profile based on Wisniewska et al. 2015</span>
+<span class="comment">% * 'porpbackend' - is 'porp' with an added small back end beam profile.</span>
+<span class="comment">% * 'porpnoside' - is 'porp' without any side energy (i.e. only front facing)</span>
+<span class="comment">% * 'bat' - bat beam profiule (cannot remember where from)</span>
+<span class="comment">% * 'uniform' - uniform beam profile.</span>
+
+
+
+nargin=1;
+<span class="comment">% type='porp';</span>
+
+<span class="keyword">if</span> (nargin~=0 &amp;&amp; ~ischar(type))
+
+horz_degrees= type(:,1);
+vert_degrees=type(:,2);
+TL=type(:,3);
+
+<span class="keyword">elseif</span> (nargin==0 || strcmp(type,<span class="string">'porp'</span>))
+
+horz_degrees=  [-180,180,-180,180,0,0,-180,-90,-15,-10,10,22,90 180,0.0,0.0,0.0,0.0,0.0];
+vert_degrees=[-90,90,90,-90,-90,90,0,0,0,0,0,0,0,0,5,10,-10,-3,0];
+TL=[-50,-50,-50,-50,-35,-35,-50,-35,-13.2,-7.5,-6, -20, -35, -50,-3,-12,-9, -1.5,0];
+
+<span class="keyword">elseif</span> (nargin==0 || strcmp(type,<span class="string">'porp_new'</span>))
+    <span class="comment">% the porpoise with piston model.</span>
+
+horz_degrees=  [-15,-10,10,22,90 180,0.0,0.0,0.0,0.0,0.0];
+vert_degrees=[0,0,0,0,0,0,5,10,-10,-3,0];
+TL=[-13.2,-7.5,-6, -20, -35, -50,-3,-12,-9, -1.5,0];
+
+    piston  = load(<span class="string">'tc2130_piston_impulse.mat'</span>);
+    piston= piston.tcpiston;
+
+    <span class="comment">% use Jens measuremtns for front of beam</span>
+    piston=piston(piston(:,1)&gt;15,:);
+
+    <span class="comment">% add now</span>
+    horz1 = piston(:,1);
+    horz2 = -piston(:,1);
+    horz3 = zeros(length(piston(:,1)),1);
+    horz4 = zeros(length(piston(:,1)),1);
+
+    vert1 =  zeros(length(piston(:,1)),1);
+    vert2 =  zeros(length(piston(:,1)),1);
+    vert3 =  piston(:,1)-2; <span class="comment">% ventrally compress a little??</span>
+    vert4 = -(piston(:,1)-2);
+
+    <span class="comment">% horizonatal degrees</span>
+    horz_degrees=[horz_degrees, horz1', horz2', horz3', horz4'];
+    vert_degrees=[vert_degrees vert1', vert2', vert3', vert4'];
+    TL = [TL piston(:,2)' piston(:,2)' piston(:,2)' piston(:,2)'];
+
+<span class="keyword">elseif</span> (nargin==0 || strcmp(type,<span class="string">'porpbuzz'</span>))
+
+wb=19.3/13.0;
+horz_degrees=  [-180,180,-180,180,0,0,-180,-90,-15*wb,-10*wb,10*wb,22*wb,90 180,0.0,0.0,0.0,0.0,0.0];
+vert_degrees=[-90,90,90,-90,-90,90,0,0,0,0,0,0,0,0,5*wb,10*wb,-10*wb,-3*wb,0];
+TL=[-50,-50,-50,-50,-35,-35,-50,-35,-13.2,-7.5,-6, -20, -35, -50,-3,-12,-9, -1.5,0];
+
+<span class="keyword">elseif</span> (strcmp(type,<span class="string">'porpbackend'</span>))
+
+horz_degrees=        [-180,180,-180,180,0,0,-180,-90,-15,-10,10,22,90 180,0.0,0.0,0.0,0.0,0.0];
+vert_degrees=   [-90,90,90,-90,-90,90,0,0,0,0,0,0,0,0,5,10,-10,-3,0];
+TL=             [-50,-50,-50,-50,-35,-35,-21,-35,-13.2,-7.5,-6, -20, -35, -21,-3,-12,-9, -1.5,0];
+
+<span class="keyword">elseif</span> strcmp(type,<span class="string">'porpnoside'</span>)
+
+horz_degrees=  [-180,180,-180,180,0,0,-180,-90,-15,-10,10,22,90 180,0.0,0.0,0.0,0.0,0.0];
+vert_degrees=[-90,90,90,-90,-90,90,0,0,0,0,0,0,0,0,5,10,-10,-3,0];
+TL=[-200,-200,-200,-200,-200,-200,-200,-200,-13.2,-7.5,-6, -20, -200, -200,-3,-12,-9, -1.5,0];
+
+<span class="keyword">elseif</span> strcmp(type,<span class="string">'porp_piston'</span>)
+    <span class="comment">% a piston model of the harbour porpoise.</span>
+
+<span class="comment">% sigtype=1;</span>
+<span class="comment">% [ newwave ] = simclick_piston( sigtype, 500000, 0);</span>
+<span class="comment">% wavamp=20*log10(max(newwave)-min(newwave));</span>
+
+
+<span class="comment">% n=1;</span>
+<span class="comment">% for horz=-180:5:180</span>
+<span class="comment">%     for vert=-90:5:90</span>
+<span class="comment">%</span>
+<span class="comment">%         x	=	cosd(horz)*sind(90-vert);</span>
+<span class="comment">%         y	=	sind(horz)*sind(90-vert);</span>
+<span class="comment">%         z	=	cosd(90-vert);</span>
+<span class="comment">%         u=[x,y,z];</span>
+<span class="comment">%         v=[1,0, 0];</span>
+<span class="comment">%</span>
+<span class="comment">%         total_angle(n) = atan2d(norm(cross(u,v)),dot(u,v));</span>
+<span class="comment">%</span>
+<span class="comment">%         %no dot product with the axis</span>
+<span class="comment">%         if (abs(total_angle(n))&gt;35)</span>
+<span class="comment">%             tl=-total_angle(n);</span>
+<span class="comment">%         else</span>
+<span class="comment">%             [ newwave ] = simclick_piston( sigtype, 500000,  total_angle(n));</span>
+<span class="comment">%             tl = 20*log10(max(newwave)-min(newwave))-wavamp;</span>
+<span class="comment">%         end</span>
+<span class="comment">%</span>
+<span class="comment">%         horz_degrees(n)=horz;</span>
+<span class="comment">%         vert_degrees(n)=vert;</span>
+<span class="comment">%         TL(n)=tl;</span>
+<span class="comment">%</span>
+<span class="comment">%         n=n+1;</span>
+<span class="comment">%     end</span>
+<span class="comment">% end</span>
+
+
+<span class="keyword">elseif</span> strcmp(type,<span class="string">'bat'</span>)
+
+horz_degrees =      [-180,180,-180,180,       0,0,-180, -90,          -60,   -30,  30,  60,        90   180,          0, 0, 0, 0,            0];
+vert_degrees = [-90, 90,90,-90,          -90, 90, 0,0,             0,     0,    0,   0,        0,   0,            -60,  -30,  30, 60,   0];
+<span class="comment">%TL =           [-50, -50, -50, -50, -35, -35, -50,  -35,     -25, -20, -20,  -30, -35, -50,       -10,  -20, -20,  -3, 0];</span>
+<span class="comment">%TL =           [-50, -50, -50, -50, -35, -35, -50,  -35, -13.2, -7.5, -6,  -20, -35, -50, -3,  -12, -9,  -1.5, 0];</span>
+<span class="comment">%TL =           [0, 0, 0, 0, 0, 0, 0,  0, 0, 0,0,0,0,0,0,0,0,0, 0];</span>
+<span class="comment">%TL =           [0, 0, 0, 0, 0, 0, 0,  0, 0, 0,0,0,0,0,0,0,0,0, 0];</span>
+<span class="comment">%TL =           [-40, -40, -40, -40,     -25, -25, -40,  -25,       -18, -6,  -6, -18,         -25, -40,          -18, -6,  -6, -18,         0]; %OPEN</span>
+<span class="comment">%TL =           [-39, -39, -39, -39,     -24, -24, -39,  -24,       -17, -5,  -5, -17,         -24, -39,          -17, -5,  -5, -17,         0]; %EDGE</span>
+TL =           [-40, -40, -40, -40,     -25, -25, -40,  -25,       -20, -10,  -10, -20,         -25, -40,          -20, -10,  -10, -20,         0]; <span class="comment">%NARROW</span>
+
+<span class="keyword">elseif</span> strcmp(type,<span class="string">'uniform'</span>)
+
+horz_degrees=        [-180,180,-180,180,0,0,-180,-90,-15,-10,10,22,90 180,0.0,0.0,0.0,0.0,0.0];
+vert_degrees=   [-90,90,90,-90,-90,90,0,0,0,0,0,0,0,0,5,10,-10,-3,0];
+TL=             [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0];
+
+<span class="keyword">end</span>
+
+beamraw=[horz_degrees; vert_degrees; TL ]';
+
+<span class="comment">% sampleValues=off_axis_angle;</span>
+xv = linspace(min(horz_degrees), max(horz_degrees),200);
+yv = linspace(min(vert_degrees), max(vert_degrees), 100);
+[Xinterp,Yinterp] = meshgrid(xv,yv);
+
+[Xq,Yq,Vq]  = griddata(horz_degrees,vert_degrees,TL,Xinterp,Yinterp,<span class="string">'cubic'</span>);
+
+<span class="keyword">end</span>
+</pre><pre class="codeoutput error">Not enough input arguments.
+
+Error in create_beam_profile (line 23)
+if (nargin~=0 &amp;&amp; ~ischar(type))
+</pre><p class="footer"><br><a href="http://www.mathworks.com/products/matlab/">Published with MATLAB&reg; R2016a</a><br></p></div><!--
+##### SOURCE BEGIN #####
+function [ Xq,Yq,Vq, beamraw ] = create_beam_profile(type, varargin)
+%CREATEPORPBEAMPROFILE Create an interpolated surface of a beam profile.
+% [ XQ,YQ,VQ, BEAMRAW ] = CREATE_BEAM_PROFILE(TYPE, VARARGIN) creates a
+% beam profile for an animal of a specific TYPE with optional additional
+% arguments VARAGRIN. Animals can be;
+% * 'porp' - Koblitz 2012 beam profile with bottlenose emasured side (DEPRACATED).
+% * 'porp_new' -Koblitz et al. 2012 measure beam profile with prop
+% piston model for angles >15 degrees.
+% * 'porp_piston' - beam profile based entirely on a piston model. Input
+% argument 'aperture' APERTURE can be used to specify the aperture
+% _diameter_ in CM. 
+% * 'porp_buzz' Porpoise buzz wider beam profile based on Wisniewska et al. 2015
+% * 'porpbackend' - is 'porp' with an added small back end beam profile. 
+% * 'porpnoside' - is 'porp' without any side energy (i.e. only front facing)
+% * 'bat' - bat beam profiule (cannot remember where from)
+% * 'uniform' - uniform beam profile. 
+
+
+
+nargin=1; 
+% type='porp';
+
+if (nargin~=0 && ~ischar(type))
+    
+horz_degrees= type(:,1);
+vert_degrees=type(:,2);
+TL=type(:,3);
+
+elseif (nargin==0 || strcmp(type,'porp'))
+
+horz_degrees=  [-180,180,-180,180,0,0,-180,-90,-15,-10,10,22,90 180,0.0,0.0,0.0,0.0,0.0];
+vert_degrees=[-90,90,90,-90,-90,90,0,0,0,0,0,0,0,0,5,10,-10,-3,0];
+TL=[-50,-50,-50,-50,-35,-35,-50,-35,-13.2,-7.5,-6, -20, -35, -50,-3,-12,-9, -1.5,0];
+
+elseif (nargin==0 || strcmp(type,'porp_new'))
+    % the porpoise with piston model. 
+    
+horz_degrees=  [-15,-10,10,22,90 180,0.0,0.0,0.0,0.0,0.0];
+vert_degrees=[0,0,0,0,0,0,5,10,-10,-3,0];
+TL=[-13.2,-7.5,-6, -20, -35, -50,-3,-12,-9, -1.5,0];
+
+    piston  = load('tc2130_piston_impulse.mat');
+    piston= piston.tcpiston; 
+    
+    % use Jens measuremtns for front of beam 
+    piston=piston(piston(:,1)>15,:); 
+    
+    % add now
+    horz1 = piston(:,1); 
+    horz2 = -piston(:,1); 
+    horz3 = zeros(length(piston(:,1)),1); 
+    horz4 = zeros(length(piston(:,1)),1); 
+    
+    vert1 =  zeros(length(piston(:,1)),1); 
+    vert2 =  zeros(length(piston(:,1)),1); 
+    vert3 =  piston(:,1)-2; % ventrally compress a little??
+    vert4 = -(piston(:,1)-2);    
+    
+    % horizonatal degrees
+    horz_degrees=[horz_degrees, horz1', horz2', horz3', horz4'];
+    vert_degrees=[vert_degrees vert1', vert2', vert3', vert4'];
+    TL = [TL piston(:,2)' piston(:,2)' piston(:,2)' piston(:,2)']; 
+  
+elseif (nargin==0 || strcmp(type,'porpbuzz'))
+
+wb=19.3/13.0; 
+horz_degrees=  [-180,180,-180,180,0,0,-180,-90,-15*wb,-10*wb,10*wb,22*wb,90 180,0.0,0.0,0.0,0.0,0.0];
+vert_degrees=[-90,90,90,-90,-90,90,0,0,0,0,0,0,0,0,5*wb,10*wb,-10*wb,-3*wb,0];
+TL=[-50,-50,-50,-50,-35,-35,-50,-35,-13.2,-7.5,-6, -20, -35, -50,-3,-12,-9, -1.5,0];
+
+elseif (strcmp(type,'porpbackend'))
+    
+horz_degrees=        [-180,180,-180,180,0,0,-180,-90,-15,-10,10,22,90 180,0.0,0.0,0.0,0.0,0.0];
+vert_degrees=   [-90,90,90,-90,-90,90,0,0,0,0,0,0,0,0,5,10,-10,-3,0];
+TL=             [-50,-50,-50,-50,-35,-35,-21,-35,-13.2,-7.5,-6, -20, -35, -21,-3,-12,-9, -1.5,0];
+
+elseif strcmp(type,'porpnoside')
+    
+horz_degrees=  [-180,180,-180,180,0,0,-180,-90,-15,-10,10,22,90 180,0.0,0.0,0.0,0.0,0.0];
+vert_degrees=[-90,90,90,-90,-90,90,0,0,0,0,0,0,0,0,5,10,-10,-3,0];
+TL=[-200,-200,-200,-200,-200,-200,-200,-200,-13.2,-7.5,-6, -20, -200, -200,-3,-12,-9, -1.5,0];
+
+elseif strcmp(type,'porp_piston')
+    % a piston model of the harbour porpoise. 
+    
+% sigtype=1;
+% [ newwave ] = simclick_piston( sigtype, 500000, 0); 
+% wavamp=20*log10(max(newwave)-min(newwave)); 
+
+
+% n=1;
+% for horz=-180:5:180
+%     for vert=-90:5:90
+%         
+%         x	=	cosd(horz)*sind(90-vert);
+%         y	=	sind(horz)*sind(90-vert);
+%         z	=	cosd(90-vert);
+%         u=[x,y,z];
+%         v=[1,0, 0]; 
+%         
+%         total_angle(n) = atan2d(norm(cross(u,v)),dot(u,v));
+%         
+%         %no dot product with the axis
+%         if (abs(total_angle(n))>35)
+%             tl=-total_angle(n);
+%         else
+%             [ newwave ] = simclick_piston( sigtype, 500000,  total_angle(n));
+%             tl = 20*log10(max(newwave)-min(newwave))-wavamp;
+%         end
+%         
+%         horz_degrees(n)=horz;
+%         vert_degrees(n)=vert;
+%         TL(n)=tl;
+%         
+%         n=n+1;
+%     end
+% end
+
+
+elseif strcmp(type,'bat')
+    
+horz_degrees =      [-180,180,-180,180,       0,0,-180, -90,          -60,   -30,  30,  60,        90   180,          0, 0, 0, 0,            0];
+vert_degrees = [-90, 90,90,-90,          -90, 90, 0,0,             0,     0,    0,   0,        0,   0,            -60,  -30,  30, 60,   0];
+%TL =           [-50, -50, -50, -50, -35, -35, -50,  -35,     -25, -20, -20,  -30, -35, -50,       -10,  -20, -20,  -3, 0];
+%TL =           [-50, -50, -50, -50, -35, -35, -50,  -35, -13.2, -7.5, -6,  -20, -35, -50, -3,  -12, -9,  -1.5, 0];
+%TL =           [0, 0, 0, 0, 0, 0, 0,  0, 0, 0,0,0,0,0,0,0,0,0, 0];
+%TL =           [0, 0, 0, 0, 0, 0, 0,  0, 0, 0,0,0,0,0,0,0,0,0, 0];
+%TL =           [-40, -40, -40, -40,     -25, -25, -40,  -25,       -18, -6,  -6, -18,         -25, -40,          -18, -6,  -6, -18,         0]; %OPEN
+%TL =           [-39, -39, -39, -39,     -24, -24, -39,  -24,       -17, -5,  -5, -17,         -24, -39,          -17, -5,  -5, -17,         0]; %EDGE
+TL =           [-40, -40, -40, -40,     -25, -25, -40,  -25,       -20, -10,  -10, -20,         -25, -40,          -20, -10,  -10, -20,         0]; %NARROW
+
+elseif strcmp(type,'uniform')
+    
+horz_degrees=        [-180,180,-180,180,0,0,-180,-90,-15,-10,10,22,90 180,0.0,0.0,0.0,0.0,0.0];
+vert_degrees=   [-90,90,90,-90,-90,90,0,0,0,0,0,0,0,0,5,10,-10,-3,0];
+TL=             [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0];
+
+end
+
+beamraw=[horz_degrees; vert_degrees; TL ]'; 
+
+% sampleValues=off_axis_angle;
+xv = linspace(min(horz_degrees), max(horz_degrees),200);
+yv = linspace(min(vert_degrees), max(vert_degrees), 100);
+[Xinterp,Yinterp] = meshgrid(xv,yv); 
+
+[Xq,Yq,Vq]  = griddata(horz_degrees,vert_degrees,TL,Xinterp,Yinterp,'cubic');
+
+end
+
+
+##### SOURCE END #####
+--></body></html>
